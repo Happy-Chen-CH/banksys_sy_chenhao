@@ -107,6 +107,6 @@ banksys_sy_chenhao/
 | `<PORT>` | `8888` | 服务端口 |
 | `<PORT_MAX>` | `8895` | 端口回退区间上限(8888-8895) |
 | `<PYVER>` | `3.11` | Python 版本 |
-| `<HEALTHCHECK>` | `/healthz` | 健康检查地址 |
+| `<HEALTHCHECK>` | `_stcore/health` | 健康检查地址(Streamlit 内置端点) |
 | `<SSH_USER>` | `root` 或 `deploy` | 部署用户 |
 | `<SSH_HOST>` | `<服务器公网 IP 或域名>` | 不写敏感信息 |
