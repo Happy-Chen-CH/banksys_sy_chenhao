@@ -1,0 +1,71 @@
+name: CD
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy to server via SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            set -e
+
+            APP="banksys_sy_chenhao"
+            DEPLOY_DIR="/opt/${APP}"
+            PORT_START=8888
+            PORT_MAX=8895
+
+            # ---- 准备部署目录 ----
+            mkdir -p "${DEPLOY_DIR}"
+
+            # ---- 从 GitHub 拉取最新 main 分支(服务器上 clone 或 pull) ----
+            REPO_URL="https://github.com/Happy-Chen-CH/${APP}.git"
+            cd "${DEPLOY_DIR}"
+            if [ -d .git ]; then
+              git fetch origin main
+              git reset --hard origin/main
+            else
+              git clone --depth 1 --branch main "${REPO_URL}" .
+            fi
+
+            # ---- 构建镜像 ----
+            docker build \
+              --build-arg PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple \
+              -t "${APP}:latest" .
+
+            # ---- 端口自动回退 ----
+            port_in_use() {
+              ss -ltnH 2>/dev/null | grep -q ":$1 " && return 0
+              docker ps --format "{{.Ports}}" 2>/dev/null | grep -q ":$1->" && return 0
+              return 1
+            }
+
+            PORT=""
+            for p in $(seq ${PORT_START} ${PORT_MAX}); do
+              if ! port_in_use "$p"; then PORT="$p"; break; fi
+            done
+            [ -z "$PORT" ] && { echo "预留端口区间已全部占用,部署中止"; exit 1; }
+            echo ">> 部署到主机端口 ${PORT}"
+
+            # ---- 停删旧容器,启动新容器 ----
+            docker rm -f "${APP}" 2>/dev/null || true
+            docker run -d \
+              --name "${APP}" \
+              --restart unless-stopped \
+              -p "${PORT}:8888" \
+              "${APP}:latest"
+
+            # ---- 健康检查 ----
+            sleep 5
+            curl -fsS "http://localhost:${PORT}/_stcore/health"
+            echo ""
+            echo ">> 部署成功: http://${{ secrets.SSH_HOST }}:${PORT}"

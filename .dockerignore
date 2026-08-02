@@ -1,0 +1,42 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+env/
+
+# Git
+.git/
+.gitignore
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Tests (not needed in production image)
+tests/
+
+# Standards (docs only)
+standards/
+standards-template/
+
+# Dev requirements (lint/test tools)
+requirements-dev.txt
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Model artifacts (will be trained during build)
+*.pkl
+*.joblib
+
+# Streamlit
+.streamlit/secrets.toml
+
+# Docker
+.docker/
+.git/
