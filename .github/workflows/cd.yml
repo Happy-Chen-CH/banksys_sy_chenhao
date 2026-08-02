@@ -10,7 +10,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Deploy to server via SSH
+      - name: Copy code to server via SCP
+        uses: appleboy/scp-action@v0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: "."
+          target: /opt/banksys_sy_chenhao
+
+      - name: Build and run on server via SSH
         uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.SSH_HOST }}
@@ -25,18 +34,7 @@ jobs:
             PORT_START=8888
             PORT_MAX=8895
 
-            # ---- 准备部署目录 ----
-            mkdir -p "${DEPLOY_DIR}"
-
-            # ---- 从 GitHub 拉取最新 main 分支(服务器上 clone 或 pull) ----
-            REPO_URL="https://github.com/Happy-Chen-CH/${APP}.git"
             cd "${DEPLOY_DIR}"
-            if [ -d .git ]; then
-              git fetch origin main
-              git reset --hard origin/main
-            else
-              git clone --depth 1 --branch main "${REPO_URL}" .
-            fi
 
             # ---- 构建镜像 ----
             docker build \
