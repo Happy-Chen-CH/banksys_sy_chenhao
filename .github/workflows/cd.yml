@@ -11,7 +11,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Copy code to server via SCP
-        uses: appleboy/scp-action@v0
+        uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
